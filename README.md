@@ -114,7 +114,7 @@ The data is not in this repository. Download the zip files in a browser from the
 | --- | --- |
 | `src` | The job steps: bronze, silver, gold and the SQL check |
 | `src/fundgraveyard` | The PySpark logic |
-| `site` | The public page |
+| `docs` | The public page, served by GitHub Pages |
 | `resources` | Databricks job, schema and volume |
 | `tests` | Unit tests |
 

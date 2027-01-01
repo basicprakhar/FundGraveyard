@@ -45,9 +45,10 @@ def test_both_tag_styles_and_latest_filing_wins(spark):
 def test_returns_that_cannot_be_trusted_are_held(spark):
     df = reported(spark, """('a12', 'AnnualReturn2010', '', 'S1', 'C1', '16.7'), ('a12', 'AnnualReturn2009', '', 'S1', 'C1', '0.8'),
         ('a13', 'AnnualReturn2012', '', CAST(NULL AS STRING), 'C1', '0.1'), ('a13', 'AnnualReturn2012', '', 'S2', 'C1', NULL),
-        ('a13', 'AnnualReturn2013', '', 'S2', 'C1', '0.1'), ('a14', 'AnnualReturn2012', '', 'S3', 'C1', '-1.5')""")
+        ('a13', 'AnnualReturn2013', '', 'S2', 'C1', '0.1'), ('a14', 'AnnualReturn2012', '', 'S3', 'C1', '-1.5'),
+        ('missing', 'AnnualReturn2012', '', 'S4', 'C1', '0.1')""")
     assert sorted(r.outcome for r in df.collect()) == [
-        "HELD_NO_FUND_ID", "HELD_NO_VALUE", "HELD_OUT_OF_RANGE", "HELD_OUT_OF_RANGE", "HELD_WRONG_SCALE", "HELD_YEAR_NOT_OVER",
+        "HELD_NO_FILING_DATE", "HELD_NO_FUND_ID", "HELD_NO_VALUE", "HELD_OUT_OF_RANGE", "HELD_OUT_OF_RANGE", "HELD_WRONG_SCALE", "HELD_YEAR_NOT_OVER",
     ]
 
 

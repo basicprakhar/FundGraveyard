@@ -43,7 +43,8 @@ def reported_returns(numbers, filings):
     rows = (
         # The year is in the tag name until 2025 and in the date column from 2024.
         numbers.where("tag = 'AnnlRtrPct' OR tag RLIKE '^AnnualReturn[12][0-9]{3}$'")
-        .join(filings.select("adsh", "filed", "accepted"), "adsh")
+        # A left join, because some filings in the 2020 file are missing from the list of filings.
+        .join(filings.select("adsh", "filed", "accepted"), "adsh", "left")
         .select(
             F.col("series").alias("fund_id"),
             F.col("class").alias("class_id"),
@@ -57,7 +58,8 @@ def reported_returns(numbers, filings):
     same_filing = Window.partitionBy("fund_id", "adsh")
     rows = rows.withColumn(
         "held",
-        F.when(F.col("fund_id").isNull(), "HELD_NO_FUND_ID")
+        F.when(F.col("filed").isNull(), "HELD_NO_FILING_DATE")
+        .when(F.col("fund_id").isNull(), "HELD_NO_FUND_ID")
         .when(F.col("annual_return").isNull(), "HELD_NO_VALUE")
         .when(F.col("year") >= F.year("filed"), "HELD_YEAR_NOT_OVER")
         .when(F.col("out_of_range"), "HELD_OUT_OF_RANGE")

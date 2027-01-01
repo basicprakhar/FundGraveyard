@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Databricks bundle state
+.databricks/
+
+# Local Spark output
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Secrets
+.env
+.databrickscfg
+
+# Generated data
+data/

@@ -2,6 +2,8 @@
 
 **About half of the US funds that filed with the SEC in 2011 no longer file under the same ID, and 44% have no known successor. Looking only at the survivors makes the average return look 0.29 percentage points a year better than it was.**
 
+**[Open the page](https://basicprakhar.github.io/FundGraveyard/)**, pick a year, and see how many of its funds still file.
+
 Today's fund lists only show funds that survived. FundGraveyard loads every yearly return that US mutual funds and ETFs reported to the SEC since late 2010, follows each fund through renames, ID changes and closures, and computes the average twice: for today's survivors only, and for every fund that existed.
 
 History only. Nothing here recommends a fund, and nothing here is investment advice.

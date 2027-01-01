@@ -1,0 +1,19 @@
+[project]
+name = "fundgraveyard"
+version = "0.1.0"
+description = "How past US fund returns change when vanished funds are counted"
+requires-python = "==3.12.*"
+
+[dependency-groups]
+dev = [
+    "duckdb",
+    "pyspark>=4,<5",
+    "pytest",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

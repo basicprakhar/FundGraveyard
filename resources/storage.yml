@@ -1,0 +1,14 @@
+resources:
+  schemas:
+    main:
+      catalog_name: workspace
+      name: fundgraveyard
+      comment: US fund returns from public SEC filings, including funds that vanished
+
+  volumes:
+    raw:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.main.name}
+      name: raw
+      volume_type: MANAGED
+      comment: Zip files exactly as downloaded from the SEC

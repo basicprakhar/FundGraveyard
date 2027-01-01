@@ -100,7 +100,7 @@ function show(data, start) {
   // Growth of 1 from the start of the chosen year.
   const grow = k => rows.reduce((a, r) => [...a, a.at(-1) * (1 + r[k])], [1]);
   const s = grow("return_survivors"), a = grow("return_all"), points = 100 * last.gap, size = Math.abs(points).toFixed(2);
-  $("gap").textContent = size === "0.00" ? "Counting the vanished funds makes no visible difference"
+  $("gap").textContent = size === "0.00" ? "It is too early to see a difference"
     : `Survivors alone look ${size} percentage points a year ${points > 0 ? "better" : "worse"}`;
   $("gap-note").textContent = `${start} to ${last.end_year}: ${pct(last.annualised_survivors, 2)} a year for today's survivors, ${pct(last.annualised_all, 2)} for all funds. The chart shows $10,000 spread evenly over the funds, and spread again every year.`;
   draw([start - 1, ...rows.map(r => r.end_year)], s, a);

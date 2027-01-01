@@ -5,13 +5,15 @@ from fundgraveyard import gold, silver
 
 @pytest.fixture(scope="module")
 def life(spark):
-    """Seven funds. The newest filing is from June 2020, so filings before March 2019 mean the fund vanished."""
+    """Nine funds. The newest filing is from June 2020, so filings before March 2019 mean the fund vanished."""
     filings = spark.sql("""SELECT fund_id, fund_name, 'C' || fund_id class_id, ticker, CAST(filed AS DATE) filed, CAST(filed AS TIMESTAMP) accepted, fund_id || filed adsh FROM VALUES
         ('alive', 'Alpha Stock Fund', 'AAAAX', '2012-01-01'), ('alive', 'Alpha Stock Fund', 'AAAAX', '2020-06-01'),
         ('ended', 'Beta Bond Fund', 'BBBBX', '2012-01-01'), ('ended', 'Beta Bond Fund', 'BBBBX', '2015-01-01'),
         ('moved', 'Gamma Equity Fund', 'CCCCX', '2012-01-01'), ('moved', 'Gamma Equity Fund', 'CCCCX', '2015-01-01'),
         ('next', 'Gamma New Equity Fund', 'CCCCX', '2015-06-01'), ('next', 'Gamma New Equity Fund', 'CCCCX', '2020-06-01'),
         ('silent', 'Delta Fund', NULL, '2012-01-01'),
+        ('early', 'Eta Value Fund', 'EEEEX', '2011-03-01'),
+        ('old_neighbour', 'Theta Value Fund', 'EEEEX', '2011-06-01'), ('old_neighbour', 'Theta Value Fund', 'EEEEX', '2020-06-01'),
         ('reused', 'Epsilon Growth Fund', 'DDDDX', '2012-01-01'), ('dated', 'Zeta 2030 Fund', 'DDDDX', '2020-06-01')
         AS t(fund_id, fund_name, ticker, filed)""")
     terminated = spark.sql("SELECT * FROM VALUES ('ended'), ('alive') AS t(series_id)")
@@ -28,6 +30,8 @@ def test_status_and_type(life):
         "next": ("ALIVE", "STOCK"),
         "silent": ("UNKNOWN", "MONEY_MARKET"),
         "reused": ("UNKNOWN", "STOCK"),  # the same ticker 8 years later is another fund
+        "early": ("UNKNOWN", "STOCK"),  # both were first seen when the data began
+        "old_neighbour": ("ALIVE", "STOCK"),
         "dated": ("ALIVE", "DATED"),
     }
 
@@ -69,3 +73,14 @@ def test_rolling_returns_need_every_year(spark):
     result = gold.rolling_returns(df)
     assert result.where("years = 1").count() == 5
     assert [(r.fund_id, r.end_year, round(r.annualised, 6)) for r in result.where("years = 3").collect()] == [("a", 2013, 0.1)]
+
+
+def test_fund_type_from_the_name(spark):
+    names = {
+        "Direxion Daily Energy Bear 2X ETF": "LEVERAGED", "Equity Income Fund": "STOCK", "International Bond Fund": "BOND",
+        "International Value Fund": "STOCK", "Target Retirement 2045 Fund": "DATED", "Russell 2000 Index Fund": "STOCK",
+        "Short-Term Treasury ETF": "BOND", "Opportunity Fund": "UNKNOWN",
+    }
+    values = ", ".join(f"('{n}')" for n in names)
+    df = spark.sql(f"SELECT *, '' is_target_date, '' is_money_market FROM VALUES {values} AS t(fund_name)")
+    assert {r.fund_name: r.fund_type for r in df.selectExpr("fund_name", f"{gold.FUND_TYPE} AS fund_type").collect()} == names

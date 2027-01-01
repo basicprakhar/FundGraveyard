@@ -1,5 +1,6 @@
 import shutil
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from pyspark.sql import functions as F
@@ -15,25 +16,33 @@ TABLES = {
 }
 
 
-def unzip(volume, already_loaded):
-    """Extract the needed members of new zips. Returns one dict per extracted file."""
+def unzip_one(volume, path, members):
+    """Extract some members of one zip. Returns one dict per extracted file."""
     files = []
+    with zipfile.ZipFile(path) as archive:
+        for member, table in members.items():
+            target = Path(volume, "unzipped", table, path.stem + ".tsv")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(member) as source, open(target, "wb") as out:
+                shutil.copyfileobj(source, out, 1 << 24)
+            with open(target, "rb") as f:
+                header = f.readline().decode().rstrip("\r\n")
+                rows = sum(1 for line in f if line.strip())
+            files.append({"table": table, "zip": path.name, "path": str(target), "header": header, "rows": rows})
+    return files
+
+
+def unzip(volume, already_loaded):
+    """Extract the needed members of all new zips, several zips at a time."""
+    tasks = []
     for folder, members in TABLES.items():
         for path in sorted(Path(volume, folder).glob("*.zip")):
             new = {m: t for m, t in members.items() if (t, path.name) not in already_loaded}
-            if not new:
-                continue
-            with zipfile.ZipFile(path) as archive:
-                for member, table in new.items():
-                    target = Path(volume, "unzipped", table, path.stem + ".tsv")
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with archive.open(member) as source, open(target, "wb") as out:
-                        shutil.copyfileobj(source, out, 1 << 24)
-                    with open(target, "rb") as f:
-                        header = f.readline().decode().rstrip("\r\n")
-                        rows = sum(1 for line in f if line.strip())
-                    files.append({"table": table, "zip": path.name, "path": str(target), "header": header, "rows": rows})
-    return files
+            if new:
+                tasks.append((path, new))
+    with ThreadPoolExecutor(8) as pool:
+        results = pool.map(lambda task: unzip_one(volume, *task), tasks)
+        return [file for files in results for file in files]
 
 
 def read_tsv(spark, files):

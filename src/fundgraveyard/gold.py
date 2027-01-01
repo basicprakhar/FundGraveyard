@@ -8,14 +8,17 @@ ALIVE_MONTHS = 16
 FIRST_YEAR = 2011
 PERIODS = (1, 3, 5, 10)
 
-# Order matters: a dated bond fund is meant to end, and "equity income" is a stock fund.
+# Order matters: a dated bond fund is meant to end, "equity income" is a stock fund,
+# and "international" means stocks only if the name does not say bonds.
 FUND_TYPE = r"""
 CASE
   WHEN is_target_date = 'Y' OR fund_name RLIKE '\\b20[1-7][0-9]\\b' OR fund_name RLIKE '(?i)target (date|retirement)' THEN 'DATED'
   WHEN is_money_market = 'Y' OR fund_name RLIKE '(?i)money market|cash reserve|liquid(ity)? (fund|reserve)' THEN 'MONEY_MARKET'
+  WHEN fund_name RLIKE '(?i)\\b[1-4]([.][0-9]+)?x\\b|inverse|leveraged|\\b(bull|bear)\\b|ultrapro|proshares (ultra|short)' THEN 'LEVERAGED'
   WHEN fund_name RLIKE '(?i)balanced|allocation|multi.?asset|managed risk' THEN 'MIXED'
   WHEN fund_name RLIKE '(?i)equit|stock|cap\\b|dividend|growth|s&p|russell|nasdaq|msci|real estate|reit' THEN 'STOCK'
   WHEN fund_name RLIKE '(?i)bond|municipal|muni\\b|treasur|fixed.income|high.yield|credit|duration|tax.?(free|exempt)|debt|floating.rate|government|gnma|mortgage|inflation' THEN 'BOND'
+  WHEN fund_name RLIKE '(?i)\\bvalue\\b|technolog|energy|health|international|emerging markets' THEN 'STOCK'
   ELSE 'UNKNOWN'
 END
 """
@@ -33,6 +36,8 @@ def successors(fund_filings, life):
     return (
         old.join(new, "key")
         .where("fund_id != successor_id AND last_filed > old_last AND abs(datediff(first_filed, old_last)) <= 400")
+        # The data begins in 2011, so a fund first seen then is not new and cannot be a continuation.
+        .where(F.year("first_filed") > FIRST_YEAR)
         # A ticker is stronger evidence than a name.
         .groupBy("fund_id")
         .agg(F.min(F.struct(F.col("key").startswith("N").alias("by_name"), F.expr("abs(datediff(first_filed, old_last))").alias("days"), "successor_id")).getField("successor_id").alias("successor_id"))

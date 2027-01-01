@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FundGraveyard: the funds missing from today's lists</title>
-<meta name="description" content="Pick a year, see how many US funds from that year still exist, and how past returns change when the vanished ones are counted.">
+<meta name="description" content="Pick a year, see how many US funds from that year still file under the same ID, and how past returns change when the vanished ones are counted.">
 <style>
 :root {
   color-scheme: light dark;
@@ -49,7 +49,7 @@ a { color: inherit; }
 <body>
 <main>
   <h1>Today's fund lists leave out the funds that vanished</h1>
-  <p class="muted">Every US mutual fund and ETF that reported yearly returns to the SEC since 2011, including the ones no longer there.</p>
+  <p class="muted">Every US mutual fund and ETF that reported yearly returns to the SEC since 2011, including the ones that stopped.</p>
 
   <div class="pick"><label for="year">Funds that existed in</label><select id="year"></select></div>
 
@@ -63,7 +63,7 @@ a { color: inherit; }
     <section>
       <h2 id="gap"></h2>
       <p class="muted" id="gap-note"></p>
-      <div class="legend"><span style="--c:var(--survivors)">Only funds still alive today</span><span style="--c:var(--all)">All funds that existed</span></div>
+      <div class="legend"><span style="--c:var(--survivors)">Only funds still filing under the same ID</span><span style="--c:var(--all)">All funds of that year</span></div>
       <div class="chart" id="chart"></div>
       <details><summary>Show the numbers</summary><div class="scroll"><table id="table"></table></div></details>
     </section>
@@ -71,7 +71,8 @@ a { color: inherit; }
 
   <section>
     <h2>How to read this</h2>
-    <p>A fund counts as vanished when it has sent no return prospectus to the SEC for 16 months. That does not always mean it failed. Many funds are merged into another fund, and some only stop selling new shares.</p>
+    <p>A fund counts as vanished when it has sent no return prospectus to the SEC under its ID for 16 months. That does not always mean it failed. Many funds are merged into another fund, and some only stop selling new shares.</p>
+    <p>Some funds likely continued under a new ID, because the same ticker or exact name appears there. That is not proven, so they count as vanished here. Counting them as the same fund changes the 2011 to 2025 difference from 0.29 to 0.32 points a year.</p>
     <p>No return is made up for a vanished fund. Each year is the plain average of the funds that reported a return for that year, every fund counting the same. The part of its last year before a fund vanished is usually never reported, so it is missing here too.</p>
     <p>Funds with an end date in their name, such as target-date funds, are left out because they are meant to end.</p>
     <p>This page shows history only. It does not recommend any fund and is not investment advice.</p>
@@ -83,14 +84,14 @@ const $ = id => document.getElementById(id);
 const pct = (v, d = 1) => (100 * v).toFixed(d) + "%";
 const int = v => v.toLocaleString("en-US");
 const usd = v => "$" + Math.round(10000 * v).toLocaleString("en-US");
-const LABELS = { ALIVE: "still filing", CONFIRMED_ENDED: "ended, confirmed by the fund company", ID_CHANGED: "likely continue under a new ID", UNKNOWN: "stopped filing, reason unknown" };
+const LABELS = { ALIVE: "still filing under the same ID", CONFIRMED_ENDED: "ended, confirmed by the fund company", ID_CHANGED: "likely continued under a new ID", UNKNOWN: "stopped filing, reason unknown" };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const svg = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
 
 function show(data, start) {
   const counts = Object.fromEntries(data.status.filter(r => r.start_year === start).map(r => [r.status, r.funds]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0), alive = (counts.ALIVE || 0) / total, n = Math.round(100 * alive);
-  $("alive").textContent = `${n} of every 100 funds from ${start} are still here`;
+  $("alive").textContent = `${n} of every 100 funds from ${start} still file under the same ID`;
   $("alive-note").textContent = `${int(counts.ALIVE || 0)} of ${int(total)} funds.`;
   $("yard").setAttribute("aria-label", `${n} filled and ${100 - n} empty markers`);
   $("yard").replaceChildren(...Array.from({ length: 100 }, (_, i) => el("i", null, i < n ? "" : "gone")));
@@ -105,7 +106,7 @@ function show(data, start) {
   $("gap-note").textContent = `${start} to ${last.end_year}: ${pct(last.annualised_survivors, 2)} a year for today's survivors, ${pct(last.annualised_all, 2)} for all funds. The chart shows $10,000 spread evenly over the funds, and spread again every year.`;
   draw([start - 1, ...rows.map(r => r.end_year)], s, a);
 
-  const head = el("tr"); ["Year", "Funds", "Alive today", "All funds", "Survivors"].forEach(t => { const th = el("th", t); th.scope = "col"; head.append(th); });
+  const head = el("tr"); ["Year", "Funds", "Still filing", "All funds", "Survivors"].forEach(t => { const th = el("th", t); th.scope = "col"; head.append(th); });
   $("table").replaceChildren(head, ...rows.map(r => { const tr = el("tr"); [r.end_year, int(r.funds), int(r.survivors), pct(r.return_all, 2), pct(r.return_survivors, 2)].forEach(t => tr.append(el("td", t))); return tr; }));
 }
 

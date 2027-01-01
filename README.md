@@ -1,6 +1,6 @@
 # FundGraveyard
 
-**Half of the US funds that filed with the SEC in 2011 no longer do. Looking only at the survivors makes the average return look 0.29 percentage points a year better than it was.**
+**About half of the US funds that filed with the SEC in 2011 no longer file under the same ID, and 44% have no known successor. Looking only at the survivors makes the average return look 0.29 percentage points a year better than it was.**
 
 Today's fund lists only show funds that survived. FundGraveyard loads every yearly return that US mutual funds and ETFs reported to the SEC since late 2010, follows each fund through renames, ID changes and closures, and computes the average twice: for today's survivors only, and for every fund that existed.
 
@@ -8,7 +8,7 @@ History only. Nothing here recommends a fund, and nothing here is investment adv
 
 ## The result
 
-| Start year | Funds that year | Still filing | Average return of survivors | Average return of all funds | Gap per year |
+| Start year | Funds that year | Still filing under the same ID | Average return of survivors | Average return of all funds | Gap per year |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 2011, over 15 years | 10,054 | 50.5% | 7.34% | 7.05% | **0.29** |
 | 2011, over 10 years | 10,054 | 50.5% | 7.68% | 7.28% | **0.41** |
@@ -16,19 +16,28 @@ History only. Nothing here recommends a fund, and nothing here is investment adv
 
 - **Survivors never looked worse.** In all six 10-year periods (starting 2011 to 2016) the gap was between 0.23 and 0.41 points a year.
 - **$10,000 spread evenly** over the 2011 funds, and spread again every year, becomes $28,932 by the end of 2025 if only survivors are counted, and $27,768 with all funds.
-- **The gap is smaller than the number of missing funds suggests.** Losing half the funds moves the average by less than half a point a year.
+- **The gap is smaller than the number of missing funds suggests.** About half the IDs are gone, yet the average moves by less than half a point a year.
 - **It depends on the kind of fund.** Over 2011 to 2025 it was 0.48 points for leveraged and inverse funds, 0.29 for stock funds, 0.23 for mixed funds, 0.16 for bond funds and 0.00 for money market funds.
 
-Gaps are calculated before rounding. "Funds that year" counts funds that sent a return prospectus. The averages use the 8,495 funds of 2011 that also reported a return for that year.
+Funds with a planned end, such as target-date funds, are left out. Gaps are calculated before rounding. "Funds that year" counts funds that sent a return prospectus. The averages use the 8,495 funds of 2011 that also reported a return for that year.
 
 ### What happened to the 2011 funds
 
 | Status | Funds |
 | --- | ---: |
-| Still filing | 5,075 |
+| Still filing under the same ID | 5,075 |
 | Ended, confirmed by the fund company in SEC Form N-CEN | 1,318 |
-| Likely the same fund under a new ID (same ticker or exact name) | 584 |
+| Likely continued under a new ID (same ticker or exact name) | 584 |
 | Stopped filing, reason unknown | 3,077 |
+
+The 1,318 confirmed and 3,077 unknown funds are the 4,395 funds (44%) in the headline. That does not mean they closed or failed: many funds are merged into another one.
+
+**How the 584 are counted.** The main result counts them as vanished, because the link is likely but not proven. Following them to their new ID, 409 still file today and 175 have stopped there too. Counted as the same fund, the result barely moves:
+
+| 2011 to 2025 | Survivors | All funds | Gap per year |
+| --- | ---: | ---: | ---: |
+| A new ID counts as vanished (main result) | 7.34% | 7.05% | **0.29** |
+| A new ID counts as the same fund | 7.40% | 7.08% | **0.32** |
 
 The cause is never guessed. Form N-CEN starts in 2018, so almost every fund that vanished before 2017 stays "unknown".
 
@@ -81,7 +90,6 @@ Terms such as Vanished Fund, Cohort and Survivor Gap are defined in [GLOSSARY.md
 - The last part-year before a fund vanishes is usually never reported, so a bad ending can be missing from both averages.
 - Every fund counts the same, whatever its size. Money lost by investors is not measured.
 - Fund type comes from Form N-CEN and from words in the name. 7,461 of 27,625 funds stay "unknown", so the results by type cover only part of the funds.
-- If ID changes are treated as the same fund, the gap from 2011 to 2025 is 0.32 instead of 0.29.
 - The `2019q4` N-CEN file is missing, so some funds marked "unknown" may have been confirmed there.
 - Averages are simple yearly averages before tax, for the share classes shown in each prospectus.
 

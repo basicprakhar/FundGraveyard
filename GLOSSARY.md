@@ -1,6 +1,6 @@
 # FundGraveyard
 
-Measures how past US fund returns change when funds that no longer exist are counted. All data comes from public SEC filings.
+Measures how past US fund returns change when **Vanished Funds** are counted. All data comes from public SEC filings.
 
 ## Language
 
@@ -17,7 +17,7 @@ A prospectus sent to the SEC that reports a **Fund**'s yearly returns.
 _Avoid_: Report, document
 
 **Vanished Fund**:
-A **Fund** that stopped sending **Filings**. This alone does not say why.
+A **Fund** that stopped sending **Filings** under its series ID. This alone does not say why, or that the **Fund** closed.
 _Avoid_: Dead fund, failed fund
 
 **Status**:
@@ -29,7 +29,7 @@ A **Vanished Fund** that its own company listed as terminated in SEC Form N-CEN.
 _Avoid_: Closed, liquidated, merged
 
 **ID Changed**:
-A **Vanished Fund** whose ticker or exact name continues under another series ID. Likely the same fund, but not proven.
+A **Vanished Fund** whose ticker or exact name continued under another series ID. Likely the same fund, but not proven. The main result counts it as vanished, and a second result counts it as the same **Fund**.
 _Avoid_: Renamed
 
 **Dated Fund**:
@@ -41,7 +41,7 @@ Every **Fund** that reported a return for the chosen start year.
 _Avoid_: Group, batch
 
 **Survivor**:
-A **Fund** of the **Cohort** that is still alive today. Today's fund lists contain only these.
+A **Fund** of the **Cohort** that still sends **Filings** under the same series ID today.
 _Avoid_: Winner, good fund
 
 **Survivor Gap**:

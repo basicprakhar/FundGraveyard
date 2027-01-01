@@ -32,12 +32,16 @@ _Avoid_: Closed, liquidated, merged
 A **Vanished Fund** whose ticker or exact name continues under another series ID. Likely the same fund, but not proven.
 _Avoid_: Renamed
 
+**Dated Fund**:
+A **Fund** with a planned end, such as a target-date fund. It is kept out of the main result.
+_Avoid_: Maturity fund
+
 **Cohort**:
 Every **Fund** that reported a return for the chosen start year.
 _Avoid_: Group, batch
 
 **Survivor**:
-A **Fund** of the **Cohort** that is still present at the end of the period.
+A **Fund** of the **Cohort** that is still alive today. Today's fund lists contain only these.
 _Avoid_: Winner, good fund
 
 **Survivor Gap**:

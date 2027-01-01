@@ -4,6 +4,12 @@ bundle:
 include:
   - resources/*.yml
 
+variables:
+  warehouse_id:
+    description: SQL warehouse that runs the check
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
 targets:
   # The workspace URL is not stored here. It comes from the local CLI login.
   main:

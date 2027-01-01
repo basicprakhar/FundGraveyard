@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FundGraveyard: the funds missing from today's lists</title>
+<meta name="description" content="Pick a year, see how many US funds from that year still exist, and how past returns change when the vanished ones are counted.">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f6f6f3; --surface: #ffffff; --text: #191919; --muted: #5f5f5f; --line: #dededa;
+  --survivors: #257de0; --all: #f47230; --gone: #b9b9b3;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #111111; --surface: #191919; --text: #efefef; --muted: #a3a3a3; --line: #333333;
+    --survivors: #338ced; --all: #e76624; --gone: #55554f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 20px 64px; }
+h1 { font: 600 clamp(28px, 5vw, 42px)/1.15 Georgia, serif; margin: 0 0 12px; text-wrap: balance; }
+h2 { font: 600 22px/1.3 Georgia, serif; margin: 0 0 4px; }
+p { margin: 0 0 12px; max-width: 65ch; }
+.muted { color: var(--muted); }
+.pick { display: flex; align-items: center; gap: 12px; margin: 28px 0 20px; font-size: 18px; }
+select { font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--muted); border-radius: 6px; padding: 8px 12px; min-height: 44px; }
+:focus-visible { outline: 3px solid var(--survivors); outline-offset: 2px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+.yard { display: grid; grid-template-columns: repeat(25, 1fr); gap: 5px; margin: 18px 0 14px; }
+.yard i { aspect-ratio: 3 / 4; border-radius: 45% 45% 2px 2px; background: var(--survivors); }
+.yard i.gone { background: none; border: 1.5px solid var(--gone); }
+ul.status { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+ul.status b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px; }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: middle; background: var(--c); }
+.chart { position: relative; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+#tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.45; white-space: nowrap; box-shadow: 0 2px 8px #0002; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+summary { cursor: pointer; padding: 8px 0; }
+a { color: inherit; }
+@media (max-width: 560px) { .yard { grid-template-columns: repeat(20, 1fr); gap: 4px; } section { padding: 18px 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Today's fund lists leave out the funds that vanished</h1>
+  <p class="muted">Every US mutual fund and ETF that reported yearly returns to the SEC since 2011, including the ones no longer there.</p>
+
+  <div class="pick"><label for="year">Funds that existed in</label><select id="year"></select></div>
+
+  <div id="result" aria-live="polite">
+    <section>
+      <h2 id="alive"></h2>
+      <p class="muted" id="alive-note"></p>
+      <div class="yard" id="yard" role="img"></div>
+      <ul class="status" id="status"></ul>
+    </section>
+    <section>
+      <h2 id="gap"></h2>
+      <p class="muted" id="gap-note"></p>
+      <div class="legend"><span style="--c:var(--survivors)">Only funds still alive today</span><span style="--c:var(--all)">All funds that existed</span></div>
+      <div class="chart" id="chart"></div>
+      <details><summary>Show the numbers</summary><div class="scroll"><table id="table"></table></div></details>
+    </section>
+  </div>
+
+  <section>
+    <h2>How to read this</h2>
+    <p>A fund counts as vanished when it has sent no return prospectus to the SEC for 16 months. That does not always mean it failed. Many funds are merged into another fund, and some only stop selling new shares.</p>
+    <p>No return is made up for a vanished fund. Each year is the plain average of the funds that reported a return for that year, every fund counting the same. The part of its last year before a fund vanished is usually never reported, so it is missing here too.</p>
+    <p>Funds with an end date in their name, such as target-date funds, are left out because they are meant to end.</p>
+    <p>This page shows history only. It does not recommend any fund and is not investment advice.</p>
+    <p class="muted">Source: SEC Mutual Fund Prospectus Risk/Return Summary and Form N-CEN data sets, filings up to <span id="until"></span>. Not affiliated with the SEC.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pct = (v, d = 1) => (100 * v).toFixed(d) + "%";
+const int = v => v.toLocaleString("en-US");
+const usd = v => "$" + Math.round(10000 * v).toLocaleString("en-US");
+const LABELS = { ALIVE: "still filing", CONFIRMED_ENDED: "ended, confirmed by the fund company", ID_CHANGED: "likely continue under a new ID", UNKNOWN: "stopped filing, reason unknown" };
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const svg = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+
+function show(data, start) {
+  const counts = Object.fromEntries(data.status.filter(r => r.start_year === start).map(r => [r.status, r.funds]));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0), alive = (counts.ALIVE || 0) / total, n = Math.round(100 * alive);
+  $("alive").textContent = `${n} of every 100 funds from ${start} are still here`;
+  $("alive-note").textContent = `${int(counts.ALIVE || 0)} of ${int(total)} funds.`;
+  $("yard").setAttribute("aria-label", `${n} filled and ${100 - n} empty markers`);
+  $("yard").replaceChildren(...Array.from({ length: 100 }, (_, i) => el("i", null, i < n ? "" : "gone")));
+  $("status").replaceChildren(...Object.keys(LABELS).map(k => { const li = el("li"); li.append(el("b", int(counts[k] || 0)), el("span", LABELS[k], "muted")); return li; }));
+
+  const rows = data.gap.filter(r => r.start_year === start), last = rows.at(-1);
+  // Growth of 1 from the start of the chosen year.
+  const grow = k => rows.reduce((a, r) => [...a, a.at(-1) * (1 + r[k])], [1]);
+  const s = grow("return_survivors"), a = grow("return_all"), points = 100 * last.gap, size = Math.abs(points).toFixed(2);
+  $("gap").textContent = size === "0.00" ? "Counting the vanished funds makes no visible difference"
+    : `Survivors alone look ${size} percentage points a year ${points > 0 ? "better" : "worse"}`;
+  $("gap-note").textContent = `${start} to ${last.end_year}: ${pct(last.annualised_survivors, 2)} a year for today's survivors, ${pct(last.annualised_all, 2)} for all funds. The chart shows $10,000 spread evenly over the funds, and spread again every year.`;
+  draw([start - 1, ...rows.map(r => r.end_year)], s, a);
+
+  const head = el("tr"); ["Year", "Funds", "Alive today", "All funds", "Survivors"].forEach(t => { const th = el("th", t); th.scope = "col"; head.append(th); });
+  $("table").replaceChildren(head, ...rows.map(r => { const tr = el("tr"); [r.end_year, int(r.funds), int(r.survivors), pct(r.return_all, 2), pct(r.return_survivors, 2)].forEach(t => tr.append(el("td", t))); return tr; }));
+}
+
+function draw(years, s, a) {
+  const W = $("chart").clientWidth || 800, H = 300, L = 62, R = 74, T = 16, B = 30;
+  const top = Math.max(...s, ...a), low = Math.min(1, ...s, ...a), step = [0.05, 0.1, 0.25, 0.5, 1].find(v => (top - low) / v <= 6) || 2;
+  const min = Math.floor(low / step) * step, max = Math.ceil(top / step) * step;
+  const x = i => L + i * (W - L - R) / (years.length - 1), y = v => T + (max - v) * (H - T - B) / (max - min);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Growth of $10,000: survivors ${usd(s.at(-1))}, all funds ${usd(a.at(-1))}`, tabindex: 0 });
+  for (let v = min; v <= max + 1e-9; v += step) root.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" }), svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, usd(v)));
+  const every = Math.ceil(years.length / (W / 70));
+  years.forEach((t, i) => { if ((years.length - 1 - i) % every === 0) root.append(svg("text", { x: x(i), y: H - 8, "text-anchor": "middle" }, t)); });
+  for (const [v, c] of [[a, "--all"], [s, "--survivors"]]) root.append(svg("polyline", { points: v.map((p, i) => x(i) + "," + y(p)).join(" "), fill: "none", stroke: `var(${c})`, "stroke-width": 2, "stroke-linejoin": "round" }));
+  // End labels are pushed apart when the lines finish close together.
+  let ys = y(s.at(-1)), ya = y(a.at(-1)); const mid = (ys + ya) / 2;
+  if (Math.abs(ys - ya) < 16) [ys, ya] = ys <= ya ? [mid - 8, mid + 8] : [mid + 8, mid - 8];
+  root.append(svg("text", { x: W - R + 8, y: ys + 4 }, usd(s.at(-1))), svg("text", { x: W - R + 8, y: ya + 4 }, usd(a.at(-1))));
+  const hair = svg("line", { y1: T, y2: H - B, stroke: "var(--muted)", visibility: "hidden" }), tip = el("div"); tip.id = "tip"; tip.hidden = true;
+  root.append(hair);
+  let at = years.length - 1;
+  const point = i => {
+    at = Math.max(0, Math.min(years.length - 1, i));
+    hair.setAttribute("x1", x(at)); hair.setAttribute("x2", x(at)); hair.setAttribute("visibility", "visible");
+    tip.replaceChildren(el("div", `End of ${years[at]}`, "muted"), ...[["survivors", s], ["all funds", a]].map(([t, v]) => { const d = el("div"); d.append(el("b", usd(v[at])), " " + t); return d; }));
+    tip.hidden = false;
+    const scale = root.clientWidth / W, left = x(at) * scale + 12;
+    tip.style.left = (left + tip.offsetWidth > root.clientWidth ? left - tip.offsetWidth - 24 : left) + "px";
+  };
+  const hide = () => { tip.hidden = true; hair.setAttribute("visibility", "hidden"); };
+  root.addEventListener("pointermove", e => { const b = root.getBoundingClientRect(); point(Math.round(((e.clientX - b.left) * W / b.width - L) / ((W - L - R) / (years.length - 1)))); });
+  root.addEventListener("pointerleave", hide); root.addEventListener("blur", hide);
+  root.addEventListener("focus", () => point(at));
+  root.addEventListener("keydown", e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); point(at + d); } });
+  $("chart").replaceChildren(root, tip);
+}
+
+fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+  const years = [...new Set(data.gap.map(r => r.start_year))].sort();
+  $("year").append(...years.map(y => new Option(y, y)));
+  $("until").textContent = new Date(data.last_filing + "T00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const update = () => show(data, +$("year").value);
+  $("year").addEventListener("change", update);
+  let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(update, 150); });
+  update();
+}).catch(() => { $("result").replaceChildren(el("section", "The numbers could not be loaded. Please reload the page.")); });
+</script>
+</body>
+</html>

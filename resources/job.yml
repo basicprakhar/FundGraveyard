@@ -19,3 +19,10 @@ resources:
             - task_key: silver
           notebook_task:
             notebook_path: ../src/3_gold.py
+        - task_key: check
+          depends_on:
+            - task_key: gold
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/4_check.sql

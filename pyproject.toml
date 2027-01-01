@@ -6,7 +6,6 @@ requires-python = "==3.12.*"
 
 [dependency-groups]
 dev = [
-    "duckdb",
     "pyspark>=4,<5",
     "pytest",
 ]
